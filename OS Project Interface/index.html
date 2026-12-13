@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>RuntimeGuard - Linux Process & Resource Controller</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <header class="top-bar">
+        <div class="brand">
+            <h1>RuntimeGuard</h1>
+            <p>Linux cgroups v2 &amp; /proc Faulty Program Controller</p>
+        </div>
+        <div class="status-badge" id="systemStatusBadge">STATUS: IDLE</div>
+    </header>
+
+    <main class="main-container">
+        <!-- Left Panel: Policy & Launcher -->
+        <section class="card control-panel">
+            <h2>1. Policy &amp; Program Launcher</h2>
+
+            <div class="form-group">
+                <label for="testProgramSelect">Select Target Test Program</label>
+                <select id="testProgramSelect">
+                    <option value="./tests/p_normal">./tests/p_normal (Normal Execution)</option>
+                    <option value="./tests/p_cpu" selected>./tests/p_cpu (CPU-Heavy Loop)</option>
+                    <option value="./tests/p_mem">./tests/p_mem (Memory-Heavy Allocation)</option>
+                    <option value="./tests/p_pids">./tests/p_pids (Process Forking)</option>
+                    <option value="./tests/p_time">./tests/p_time (Infinite Running)</option>
+                </select>
+            </div>
+
+            <div class="input-row">
+                <div class="form-group">
+                    <label for="cpuLimitInput">CPU Limit (%)</label>
+                    <input type="number" id="cpuLimitInput" value="30" min="5" max="100">
+                </div>
+                <div class="form-group">
+                    <label for="memLimitInput">Memory Limit (MB)</label>
+                    <input type="number" id="memLimitInput" value="200" min="10" max="2048">
+                </div>
+            </div>
+
+            <div class="input-row">
+                <div class="form-group">
+                    <label for="pidsLimitInput">Max Processes (PIDs)</label>
+                    <input type="number" id="pidsLimitInput" value="10" min="1" max="50">
+                </div>
+                <div class="form-group">
+                    <label for="timeLimitInput">Max Time (Seconds)</label>
+                    <input type="number" id="timeLimitInput" value="10" min="1" max="60">
+                </div>
+            </div>
+
+            <div class="form-group">
+                <label for="responseModeSelect">Violation Response Mode</label>
+                <select id="responseModeSelect">
+                    <option value="stop">stop (Freeze &rarr; Save Evidence &rarr; Terminate)</option>
+                    <option value="resume" selected>resume (Freeze &rarr; Save Evidence &rarr; Resume Once)</option>
+                </select>
+            </div>
+
+            <div class="command-preview">
+                <span class="label">Equivalent Linux CLI Command:</span>
+                <code id="cliCommandText">sudo ./guard 30 200 10 10 resume ./tests/p_cpu</code>
+            </div>
+
+            <div class="button-row">
+                <button id="startBtn" class="btn primary">Start RuntimeGuard</button>
+                <button id="resetBtn" class="btn secondary">Reset</button>
+            </div>
+
+            <hr class="divider">
+
+            <h3>Load Real Report File (.txt)</h3>
+            <p class="hint">Upload any generated file from <code>~/rg/reports/</code></p>
+            <input type="file" id="reportFileInput" accept=".txt">
+        </section>
+
+        <!-- Right Panel: Live Monitor, Process Tree & Report -->
+        <section class="right-column">
+            <!-- Live Resource Cards -->
+            <div class="metrics-row">
+                <div class="metric-card">
+                    <span class="metric-title">CPU Usage</span>
+                    <span class="metric-value" id="cpuMetric">0%</span>
+                    <span class="metric-sub" id="cpuCapText">Limit: 30%</span>
+                </div>
+                <div class="metric-card">
+                    <span class="metric-title">Memory Usage</span>
+                    <span class="metric-value" id="memMetric">0.00 MB</span>
+                    <span class="metric-sub" id="memCapText">Limit: 200 MB</span>
+                </div>
+                <div class="metric-card">
+                    <span class="metric-title">Active PIDs</span>
+                    <span class="metric-value" id="pidsMetric">0</span>
+                    <span class="metric-sub" id="pidsCapText">Limit: 10</span>
+                </div>
+                <div class="metric-card">
+                    <span class="metric-title">Elapsed Time</span>
+                    <span class="metric-value" id="timeMetric">0.0s</span>
+                    <span class="metric-sub" id="timeCapText">Limit: 10s</span>
+                </div>
+            </div>
+
+            <!-- Pipeline Flow Indicator -->
+            <div class="card flow-card">
+                <div class="flow-step active" id="stepStart">1. Start &amp; Cgroup</div>
+                <div class="flow-step" id="stepMonitor">2. Monitor (500ms)</div>
+                <div class="flow-step" id="stepFreeze">3. Detect &amp; Freeze</div>
+                <div class="flow-step" id="stepAction">4. Stop / Resume</div>
+                <div class="flow-step" id="stepReport">5. Report (0600)</div>
+            </div>
+
+            <!-- Terminal Console + Process Tree -->
+            <div class="split-row">
+                <div class="card console-card">
+                    <h2>2. Live Monitoring Console</h2>
+                    <pre id="consoleOutput">Ready. Select parameters and click "Start RuntimeGuard".</pre>
+                </div>
+
+                <div class="card tree-card">
+                    <h2>3. Frozen Evidence &amp; Process Tree</h2>
+                    <pre id="processTreeOutput">No evidence captured yet.</pre>
+                </div>
+            </div>
+
+            <!-- Final Report Box -->
+            <div class="card report-card">
+                <div class="report-header">
+                    <h2>4. Generated Execution / Incident Report</h2>
+                    <button id="downloadReportBtn" class="btn small" disabled>Download .txt</button>
+                </div>
+                <pre id="finalReportOutput">Report will appear here after execution completes...</pre>
+            </div>
+        </section>
+    </main>
+
+    <script src="script.js"></script>
+</body>
+</html>
